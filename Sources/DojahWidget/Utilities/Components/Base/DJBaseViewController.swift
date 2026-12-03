@@ -239,7 +239,7 @@ public class DJBaseViewController: UIViewController {
             verificationMethod: verificationMethod,
             viewState: viewState
         )
-        let controller = SelfieVideoKYCViewController(viewModel: viewModel)
+        let controller = LivenessWebViewController(viewModel: viewModel)
         kpush(controller)
     }
 

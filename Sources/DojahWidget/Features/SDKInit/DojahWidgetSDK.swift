@@ -9,6 +9,9 @@ import Foundation
 import UIKit
 
 public final class DojahWidgetSDK {
+
+    /// Stable SDK identifier, equivalent to an Android library `applicationId`.
+    public static let bundleIdentifier = "com.dojah.kyc_sdk_swift"
     
     public static func initialize(
         widgetID: String,

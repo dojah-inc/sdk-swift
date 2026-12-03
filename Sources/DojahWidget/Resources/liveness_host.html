@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <style>
+        html, body {
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            min-height: 100%;
+            overflow: hidden;
+            background: #ffffff;
+        }
+        #liveness-widget {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+        }
+        #liveness-widget iframe {
+            position: absolute !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            transform: none !important;
+            border: 0 !important;
+        }
+    </style>
+</head>
+<body>
+<div id="liveness-widget"></div>
+<script async src="https://liveness.dojah.services/active_liveness/sdk/liveness.js" data-advanced="true"></script>
+<script>
+    function startLiveness() {
+        if (typeof LivenessSDK === "undefined") {
+            setTimeout(startLiveness, 100);
+            return;
+        }
+        watchFrame();
+        var options = {
+            advanced: true,
+            onComplete: function (result) {
+                Android.onComplete(JSON.stringify(result));
+            },
+            onError: function (err) {
+                Android.onError(JSON.stringify(err));
+            }
+        };
+        if ("__REFERENCE_ID__") {
+            options.referenceId = "__REFERENCE_ID__";
+        }
+        if ("__BRAND_COLOR__") {
+            options.brandColor = "__BRAND_COLOR__";
+        }
+        LivenessSDK.mount("#liveness-widget", options);
+        fitLivenessFrame();
+    }
+
+    var fittingFrame = false;
+
+    function fitLivenessFrame() {
+        if (fittingFrame) return;
+        var widget = document.getElementById("liveness-widget");
+        var frame = widget && widget.querySelector("iframe");
+        if (!frame) return;
+        fittingFrame = true;
+        frame.setAttribute("allow", "camera; fullscreen");
+        frame.setAttribute("allowfullscreen", "");
+        frame.style.setProperty("position", "absolute", "important");
+        frame.style.setProperty("top", "0", "important");
+        frame.style.setProperty("left", "0", "important");
+        frame.style.setProperty("right", "0", "important");
+        frame.style.setProperty("bottom", "0", "important");
+        frame.style.setProperty("width", "100%", "important");
+        frame.style.setProperty("height", "100%", "important");
+        frame.style.setProperty("max-width", "100%", "important");
+        frame.style.setProperty("max-height", "100%", "important");
+        frame.style.setProperty("min-width", "0", "important");
+        frame.style.setProperty("min-height", "0", "important");
+        frame.style.setProperty("transform", "none", "important");
+        fittingFrame = false;
+    }
+
+    function watchFrame() {
+        var widget = document.getElementById("liveness-widget");
+        if (!widget || widget.getAttribute("data-watching") === "true") return;
+        widget.setAttribute("data-watching", "true");
+        var observer = new MutationObserver(fitLivenessFrame);
+        observer.observe(widget, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ["style"]
+        });
+        window.addEventListener("resize", fitLivenessFrame);
+        fitLivenessFrame();
+    }
+
+    startLiveness();
+</script>
+</body>
+</html>

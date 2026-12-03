@@ -34,6 +34,19 @@ public struct ExtraGovData: Codable  {
     public func isFilled() -> Bool {
         return (bvn?.isNotEmpty == true || dl?.isNotEmpty == true || nin?.isNotEmpty == true || vnin?.isNotEmpty == true)
     }
-    
 
+    func firstProvidedID(matchingAvailableSymbols symbols: [String]) -> (symbol: String, number: String)? {
+        let candidates: [(symbol: String, number: String?)] = [
+            ("bvn", bvn),
+            ("dl", dl),
+            ("nin", nin),
+            ("vnin", vnin)
+        ]
+        for candidate in candidates {
+            guard let number = candidate.number, number.isNotEmpty,
+                  symbols.contains(candidate.symbol) else { continue }
+            return (candidate.symbol, number)
+        }
+        return nil
+    }
 }

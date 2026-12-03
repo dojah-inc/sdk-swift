@@ -10,7 +10,7 @@ import OSLog
 import os.log
 
 @available(iOS 14.0, *)
-let logger = Logger(subsystem: "com.dojah.widget.sdk", category: "DojahWidgetSDK")
+let logger = Logger(subsystem: DojahWidgetSDK.bundleIdentifier, category: "DojahWidgetSDK")
 
 func kprint(_ msg: String, logType: OSLogType = .debug) {
     #if DEBUG

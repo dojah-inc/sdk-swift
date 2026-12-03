@@ -86,7 +86,7 @@ final class NetworkService: NetworkServiceProtocol {
                 
                 let requestBody = try parameters.serializedData()
                 urlRequest.httpBody = requestBody
-                
+
                 kprint("\(remotePath.path) Request Body:")
                 kprint(parameters.prettyJson)
                 
@@ -216,4 +216,5 @@ final class NetworkService: NetworkServiceProtocol {
             }
         }
     }
+
 }

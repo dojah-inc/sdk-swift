@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name         = 'DojahWidget'
-  s.version      = '1.1.17'
+  s.version      = '1.1.18'
   s.summary      = 'DojahWidget SDK for Pod project.'
   s.homepage     = 'https://github.com/dojah-inc/sdk-swift.git'
   s.license      = { :type => 'MIT', :file => 'LICENSE' }
@@ -9,6 +9,9 @@ Pod::Spec.new do |s|
 
   s.ios.deployment_target = '14.0'
   s.swift_version = '5.0'
+  s.pod_target_xcconfig = {
+    'PRODUCT_BUNDLE_IDENTIFIER' => 'com.dojah.kyc_sdk_swift'
+  }
   s.source_files = 'Sources/**/*.{swift,h}'
    s.resource_bundles = {
     'DojahWidgetResources' => [

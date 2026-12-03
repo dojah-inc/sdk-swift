@@ -89,7 +89,6 @@ enum DJRemotePath {
             return "widget/kyc/tin"
         case .metadata:
             return "widget/kyc/metadata"
-            
         }
     }
     

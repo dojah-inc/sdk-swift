@@ -223,6 +223,22 @@ final class ModelLogicTests: XCTestCase {
         XCTAssertNil(missing.confidenceValue)
     }
 
+    func testLivenessWidgetResultParsesHostedPayload() {
+        let real = LivenessWidgetResult.parse(#"{"session_id":"s1","result":"Real","base_frame":"abc"}"#)
+        XCTAssertEqual(real?.sessionId, "s1")
+        XCTAssertEqual(real?.verdict, "Real")
+        XCTAssertEqual(real?.baseFrame, "abc")
+
+        let nested = LivenessWidgetResult.parse(
+            #"{"code":"LOAD_FAILED","result":{"result":"Error","details":{"code":"LOAD_FAILED"}}}"#
+        )
+        XCTAssertEqual(nested?.verdict, "Error")
+        XCTAssertEqual(nested?.code, "LOAD_FAILED")
+        XCTAssertNil(nested?.baseFrame)
+
+        XCTAssertNil(LivenessWidgetResult.parse("not-json"))
+    }
+
     func testDJIPAddressEntityDecodesAsFieldAsIntOrString() {
         let asInt: DJIPAddressEntity = TestFixtures.decode(#"{"as":12345,"country":"Nigeria"}"#)
         XCTAssertEqual(asInt.entityAs, "12345")

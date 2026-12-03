@@ -53,6 +53,28 @@ final class DJGovernmentDataViewModel: BaseViewModel {
         governmentIDVerificationMethods = allGovernmentIDVerificationMethods
     }
 
+    @discardableResult
+    func applyInitializationPrefill() -> Bool {
+        guard let govData = preference.DJExtraUserData?.govData,
+              let selection = govData.firstProvidedID(matchingAvailableSymbols: governmentIDs.symbols),
+              let index = governmentIDs.symbols.firstIndex(of: selection.symbol)
+        else { return false }
+
+        idNumber = selection.number
+        didChooseGovernmentData(at: index, type: .id)
+        if governmentIDVerificationMethods.isNotEmpty {
+            didChooseGovernmentData(at: 0, type: .verificationMethod)
+        }
+        return true
+    }
+
+    @discardableResult
+    func continueIfGovernmentDataPrefilled() -> Bool {
+        guard applyInitializationPrefill() else { return false }
+        didTapContinue()
+        return true
+    }
+
     func didChooseGovernmentData(at index: Int, type: GovernmentDataType) {
         hideMessage()
         switch type {

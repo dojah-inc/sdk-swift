@@ -220,6 +220,7 @@ final class MockAddressVerificationRemoteDatasource: AddressVerificationRemoteDa
     var lastType: AddressType?
     var lastParams: DJParameters?
     var result: DJResult<SuccessEntityResponse> = .success(TestFixtures.successResponse())
+    var results: [DJResult<SuccessEntityResponse>] = []
 
     func sendAddress(
         type: AddressType,
@@ -228,7 +229,8 @@ final class MockAddressVerificationRemoteDatasource: AddressVerificationRemoteDa
     ) {
         lastType = type
         lastParams = params
-        completion(result)
+        let next = results.isEmpty ? result : results.removeFirst()
+        completion(next)
     }
 }
 

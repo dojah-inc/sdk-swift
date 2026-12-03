@@ -26,7 +26,7 @@ final class SelfieVideoKYCViewModel: BaseViewModel {
             verificationMethod: verificationMethod
         )
     }
-    
+
     init(
         remoteDatasource: LivenessRemoteDatasourceProtocol = LivenessRemoteDatasource(),
         verificationMethod: GovtIDVerificationMethod = .selfie,
@@ -58,11 +58,23 @@ final class SelfieVideoKYCViewModel: BaseViewModel {
 //        }
     }
     
+    @discardableResult
+    func submitHostedFrame(_ baseFrame: String) -> Bool {
+        let frame = baseFrame.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !frame.isEmpty, let encrypted = frame.encrypted() else { return false }
+        requestImageCheck(image: encrypted)
+        return true
+    }
+
     func performImageCheck() {
+        guard let imageData, let encrypted = imageData.base64EncodedString().encrypted() else { return }
+        requestImageCheck(image: encrypted)
+    }
+
+    private func requestImageCheck(image: String) {
         imageCheckMaxTries += 1
-        guard let imageData else { return }
         let params: DJParameters = [
-            "image": imageData.base64EncodedString().encrypted(),
+            "image": image,
             "param": "face", // pass 'NG{country alpha2 code}-PASS' when using passport. this is gotten from the selected id from the identification map
             // pass 'BUSINESS' for business ID
             "selfie_type": "single",

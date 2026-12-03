@@ -55,6 +55,7 @@ final class GovernmentDataViewController: DJBaseViewController {
     private lazy var contentScrollView = UIScrollView(children: [contentStackView])
     private var govtID: GovtID?
     private var govtIDVerificationMethod: GovtIDVerificationMethod?
+    private var didSkipFromInitialization = false
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -102,42 +103,32 @@ final class GovernmentDataViewController: DJBaseViewController {
     }
     
     private func prefillDataIfAvailable() {
-        
-        let manualSelectGovData = preference.DJExtraUserData?.govData
-        
-        if(manualSelectGovData != nil && manualSelectGovData!.isFilled()){
-            let items = viewModel.governmentIDs.names
-            let symbols = self.viewModel.governmentIDs.symbols
-            
-            var idNumber = ""
-            
-            if(manualSelectGovData?.bvn?.isNotEmpty == true){
-                let index = symbols.firstIndex(of: "bvn") ?? 0
-                self.govtIDView.selectItem(item: items[index],index:index)
-                idNumber = manualSelectGovData?.bvn ?? ""
-            }else  if(manualSelectGovData?.dl?.isNotEmpty == true){
-                let index = symbols.firstIndex(of: "dl") ?? 0
-                self.govtIDView.selectItem(item: items[index],index:index)
-                idNumber = manualSelectGovData?.dl ?? ""
-            }else  if(manualSelectGovData?.nin?.isNotEmpty == true){
-                let index = symbols.firstIndex(of: "nin") ?? 0
-                self.govtIDView.selectItem(item: items[index],index:index)
-                idNumber = manualSelectGovData?.nin ?? ""
-            }else  if(manualSelectGovData?.vnin?.isNotEmpty == true){
-                let index = symbols.firstIndex(of: "vnin") ?? 0
-                self.govtIDView.selectItem(item: items[index],index:index)
-                idNumber = manualSelectGovData?.vnin ?? ""
-            }
-            
-            self.govtIDNumberTextField.text = idNumber
-            self.viewModel.idNumber = idNumber
-            self.govtIDView.isUserInteractionEnabled = false
-            self.govtIDNumberTextField.isUserInteractionEnabled = false
-            govtIDNumberTextField.showView(true)
-        }else{
-            self.govtIDView.isUserInteractionEnabled = true
-            self.govtIDNumberTextField.isUserInteractionEnabled = true
+        guard viewModel.applyInitializationPrefill() else {
+            govtIDView.isUserInteractionEnabled = true
+            govtIDNumberTextField.isUserInteractionEnabled = true
             govtIDNumberTextField.showView(false)
+            return
+        }
+
+        applyPrefillToUI()
+        didSkipFromInitialization = true
+        contentScrollView.showView(false)
+        viewModel.didTapContinue()
+    }
+
+    private func applyPrefillToUI() {
+        if let selected = viewModel.selectedGovernmentID,
+           let index = viewModel.governmentIDs.symbols.firstIndex(of: selected.idEnum?.lowercased() ?? "") {
+            govtIDView.updateValue(viewModel.governmentIDs.names[index])
+        }
+        govtIDNumberTextField.text = viewModel.idNumber
+        govtIDView.isUserInteractionEnabled = false
+        govtIDNumberTextField.isUserInteractionEnabled = false
+        govtIDNumberTextField.showView(true)
+
+        if let method = viewModel.selectedGovernmentIDVerificationMethod {
+            verificationMethodView.updateValue(method.name ?? "")
+            verificationMethodView.isUserInteractionEnabled = false
         }
     }
     
@@ -167,6 +158,10 @@ extension GovernmentDataViewController: GovernmentDataViewProtocol {
     }
     
     func showErrorMessage(_ message: String) {
+        if didSkipFromInitialization {
+            contentScrollView.showView(true)
+            didSkipFromInitialization = false
+        }
         navView.showErrorMessage(message)
         /*with(hintIconTextView) {
             $0.text = message

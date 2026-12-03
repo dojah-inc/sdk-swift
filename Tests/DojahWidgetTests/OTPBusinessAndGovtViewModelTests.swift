@@ -311,6 +311,68 @@ final class OTPBusinessAndGovtViewModelTests: XCTestCase {
         XCTAssertEqual(view.shownError, DJSDKError.serverFailure.uiMessage)
     }
 
+    func testGovernmentDataSkipsWhenInitializationProvidesID() {
+        let preference = MockPreference()
+        preference.DJCountryCode = "NG"
+        preference.DJCurrentPageID = 0
+        preference.DJAuthStep = TestFixtures.authStep(
+            name: .governmentData,
+            id: 1,
+            config: DJPageConfig(bvn: true, otp: true, selfie: true, version: 3)
+        )
+        preference.DJSteps = [
+            preference.DJAuthStep,
+            TestFixtures.authStep(name: .governmentDataVerification, id: 2)
+        ]
+        preference.DJGovernmentIDConfig = TestFixtures.governmentIDConfig(
+            bvn: TestFixtures.governmentID(name: "BVN", idEnum: "BVN", value: "BVN"),
+            nin: TestFixtures.governmentID(name: "NIN", idEnum: "NIN", value: "NIN"),
+            selfie: TestFixtures.governmentID(name: "selfie"),
+            selfieVideo: TestFixtures.governmentID(name: "selfie-video"),
+            otp: TestFixtures.governmentID(name: "SMS OTP")
+        )
+        preference.DJExtraUserData = ExtraUserData(govData: ExtraGovData(bvn: "22222222222", nin: "123"))
+        let remote = MockGovernmentDataRemoteDatasource()
+        let events = MockEventsRemoteDatasource()
+        let view = MockGovernmentDataView()
+        let sut = DJGovernmentDataViewModel(
+            remoteDatasource: remote,
+            eventsRemoteDatasource: events,
+            preference: preference
+        )
+        sut.viewProtocol = view
+
+        XCTAssertTrue(sut.continueIfGovernmentDataPrefilled())
+        XCTAssertEqual(sut.selectedGovernmentID?.idType, .bvn)
+        XCTAssertEqual(sut.idNumber, "22222222222")
+        XCTAssertEqual(sut.selectedGovernmentIDVerificationMethod?.name, "selfie")
+        XCTAssertEqual(remote.lastNumber, "22222222222")
+        XCTAssertEqual(remote.lastIDType, .bvn)
+        XCTAssertTrue(events.postedEvents.contains { $0.name == .stepCompleted })
+        waitForRunAfter()
+        XCTAssertEqual(preference.DJAuthStep.name, .governmentDataVerification)
+    }
+
+    func testGovernmentDataDoesNotSkipWithoutMatchingInitializationID() {
+        let preference = MockPreference()
+        preference.DJCurrentPageID = 0
+        preference.DJAuthStep = TestFixtures.authStep(name: .governmentData, id: 1, config: DJPageConfig(bvn: true))
+        preference.DJSteps = [preference.DJAuthStep]
+        preference.DJGovernmentIDConfig = TestFixtures.governmentIDConfig(
+            bvn: TestFixtures.governmentID(name: "BVN", idEnum: "BVN", value: "BVN")
+        )
+        preference.DJExtraUserData = ExtraUserData(govData: ExtraGovData(nin: "123"))
+        let remote = MockGovernmentDataRemoteDatasource()
+        let sut = DJGovernmentDataViewModel(remoteDatasource: remote, preference: preference)
+
+        XCTAssertFalse(sut.continueIfGovernmentDataPrefilled())
+        XCTAssertNil(sut.selectedGovernmentID)
+        XCTAssertNil(remote.lastNumber)
+
+        preference.DJExtraUserData = nil
+        XCTAssertFalse(sut.continueIfGovernmentDataPrefilled())
+    }
+
     func testGovernmentDataUsesBvnAdvanceWhenConfigured() {
         let preference = MockPreference()
         preference.DJCurrentPageID = 0

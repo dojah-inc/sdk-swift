@@ -77,6 +77,126 @@ final class CaptureAddressAndSDKInitViewModelTests: XCTestCase {
         XCTAssertTrue(events.postedEvents.contains { $0.name == .stepFailed })
     }
 
+    func testAddressVerificationFailureStillContinuesLikeAndroid() {
+        let preference = MockPreference()
+        preference.DJAuthStep = TestFixtures.authStep(
+            name: .address,
+            id: 1,
+            config: DJPageConfig(utilityBill: true, verification: true)
+        )
+        preference.DJSteps = [TestFixtures.authStep(name: .address, id: 1)]
+        preference.DJExtraUserData = ExtraUserData(
+            location: ExtraLocationData(longitude: "3.4", latitude: "7.5")
+        )
+        let remote = MockAddressVerificationRemoteDatasource()
+        let events = MockEventsRemoteDatasource()
+        let view = MockAddressView()
+        let sut = AddressVerificationViewModel(
+            remoteDatasource: remote,
+            eventsRemoteDatasource: events,
+            preference: preference
+        )
+        sut.viewProtocol = view
+        sut.currentLocation = CLLocation(latitude: 6.4, longitude: 3.4)
+
+        sut.sendManualAddress(address: "12 Broad Street", lga: "Ikeja")
+        waitForMainQueue()
+
+        XCTAssertEqual(remote.lastType, .userLocation)
+        XCTAssertEqual(remote.lastParams?["match"] as? Bool, false)
+        XCTAssertTrue(events.postedEvents.contains { $0.name == .stepFailed })
+        XCTAssertTrue(view.captureUtilityBillCalled)
+        XCTAssertNil(view.shownError)
+        XCTAssertEqual(preference.DJAuthStep.name, .address)
+
+        view.captureUtilityBillCalled = false
+        events.postedEvents.removeAll()
+        remote.results = [
+            .success(TestFixtures.successResponse()),
+            .failure(.tryAgain)
+        ]
+        preference.DJExtraUserData = nil
+        sut.sendManualAddress(address: "12 Broad Street", lga: "Ikeja")
+        waitForMainQueue()
+
+        XCTAssertTrue(events.postedEvents.contains { $0.name == .stepFailed })
+        XCTAssertTrue(view.captureUtilityBillCalled)
+        XCTAssertNil(view.shownError)
+        XCTAssertEqual(preference.DJAuthStep.name, .address)
+    }
+
+    func testAddressMatchOpensUtilityBillAndRejectedMatchStays() {
+        let preference = MockPreference()
+        preference.DJAuthStep = TestFixtures.authStep(
+            name: .address,
+            id: 1,
+            config: DJPageConfig(utilityBill: true, verification: true)
+        )
+        preference.DJSteps = [
+            TestFixtures.authStep(name: .address, id: 1),
+            TestFixtures.authStep(name: .email, id: 2)
+        ]
+        let remote = MockAddressVerificationRemoteDatasource()
+        let events = MockEventsRemoteDatasource()
+        let view = MockAddressView()
+        let sut = AddressVerificationViewModel(
+            remoteDatasource: remote,
+            eventsRemoteDatasource: events,
+            preference: preference
+        )
+        sut.viewProtocol = view
+        sut.currentLocation = CLLocation(latitude: 6.4, longitude: 3.4)
+
+        sut.sendManualAddress(address: "12 Broad Street", lga: "Ikeja")
+        waitForMainQueue()
+
+        XCTAssertEqual(remote.lastParams?["match"] as? Bool, true)
+        XCTAssertTrue(events.postedEvents.contains { $0.name == .stepCompleted })
+        XCTAssertTrue(view.captureUtilityBillCalled)
+        XCTAssertEqual(preference.DJAuthStep.name, .address)
+
+        view.captureUtilityBillCalled = false
+        remote.results = [
+            .success(TestFixtures.successResponse()),
+            .success(TestFixtures.successResponse(success: false, msg: "location rejected"))
+        ]
+        sut.sendManualAddress(address: "12 Broad Street", lga: "Ikeja")
+        waitForMainQueue()
+
+        XCTAssertEqual(view.shownError, "location rejected")
+        XCTAssertFalse(view.captureUtilityBillCalled)
+        XCTAssertEqual(preference.DJAuthStep.name, .address)
+    }
+
+    func testAddressWithoutVerificationStillOpensUtilityBill() {
+        let preference = MockPreference()
+        preference.DJAuthStep = TestFixtures.authStep(
+            name: .address,
+            id: 1,
+            config: DJPageConfig(utilityBill: true, verification: false)
+        )
+        preference.DJSteps = [
+            TestFixtures.authStep(name: .address, id: 1),
+            TestFixtures.authStep(name: .email, id: 2)
+        ]
+        let remote = MockAddressVerificationRemoteDatasource()
+        let view = MockAddressView()
+        let sut = AddressVerificationViewModel(
+            remoteDatasource: remote,
+            eventsRemoteDatasource: MockEventsRemoteDatasource(),
+            preference: preference
+        )
+        sut.viewProtocol = view
+        sut.currentLocation = CLLocation(latitude: 6.4, longitude: 3.4)
+
+        sut.sendManualAddress(address: "12 Broad Street", lga: "Ikeja")
+        waitForMainQueue()
+
+        XCTAssertEqual(remote.lastType, .userSelected)
+        XCTAssertTrue(view.captureUtilityBillCalled)
+        XCTAssertEqual(preference.DJAuthStep.name, .address)
+    }
+
     func testGovtIDCaptureInitialStateAndImageUpdates() {
         let preference = MockPreference()
         preference.DJAuthStep = TestFixtures.authStep(name: .id)
@@ -241,6 +361,10 @@ final class CaptureAddressAndSDKInitViewModelTests: XCTestCase {
         sut.performImageCheck()
         XCTAssertEqual(remote.checkParams?["param"] as? String, "face")
         XCTAssertEqual(remote.checkParams?["selfie_type"] as? String, "single")
+    }
+
+    func testSDKBundleIdentifier() {
+        XCTAssertEqual(DojahWidgetSDK.bundleIdentifier, "com.dojah.kyc_sdk_swift")
     }
 
     @MainActor

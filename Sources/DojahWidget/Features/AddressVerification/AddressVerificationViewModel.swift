@@ -143,9 +143,7 @@ final class AddressVerificationViewModel: BaseViewModel {
         }
         
         guard preference.DJAuthStep.config?.verification == true else {
-            runAfter { [weak self] in
-                self?.setNextAuthStep()
-            }
+            continueAfterAddressSubmission()
             return
         }
         
@@ -206,22 +204,15 @@ final class AddressVerificationViewModel: BaseViewModel {
                 self?.showLoader?(false)
                 switch result {
                 case let .success(response):
-                    if(match) {
+                    if match {
                         self?.didSendCurrentLocationAddress(response)
-                    }
-                    else {
+                    } else {
                         self?.postStepEvent(name: .stepFailed)
-                        runAfter { [weak self] in
-                            self?.setNextAuthStep()
-                        }
+                        self?.continueAfterAddressSubmission()
                     }
-                case let .failure(error):
+                case .failure:
                     self?.postStepEvent(name: .stepFailed)
-                    
-                    runAfter { [weak self] in
-                        self?.setNextAuthStep()
-                    }
-                    //self?.showErrorMessage(error.uiMessage)
+                    self?.continueAfterAddressSubmission()
                 }
             }
             
@@ -235,13 +226,18 @@ final class AddressVerificationViewModel: BaseViewModel {
             return
         }
         postStepEvent(name: .stepCompleted)
-        
+        continueAfterAddressSubmission()
+    }
+
+    /// Same exit as a successful address step: utility bill when required, otherwise the next step.
+    /// A failed location match or a failed location request still uses this path.
+    private func continueAfterAddressSubmission() {
+        showLoader?(false)
         if preference.DJAuthStep.config?.utilityBill == true {
-            runOnMainThread {
-               _ = self.viewProtocol?.captureUtilityBill()
+            runOnMainThread { [weak self] in
+                self?.viewProtocol?.captureUtilityBill()
             }
-        }
-        else {
+        } else {
             runAfter { [weak self] in
                 self?.setNextAuthStep()
             }

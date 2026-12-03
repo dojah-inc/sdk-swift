@@ -28,6 +28,29 @@ final class ExtraDataAndHomeCountryTests: XCTestCase {
         XCTAssertTrue(ExtraGovData(dl: "A").isFilled())
     }
 
+    func testExtraGovDataFirstProvidedIDMatchingSymbols() {
+        XCTAssertNil(ExtraGovData(bvn: "222").firstProvidedID(matchingAvailableSymbols: []))
+        XCTAssertNil(ExtraGovData(bvn: "222").firstProvidedID(matchingAvailableSymbols: ["nin"]))
+        XCTAssertEqual(ExtraGovData(bvn: "222").firstProvidedID(matchingAvailableSymbols: ["bvn"])?.symbol, "bvn")
+        XCTAssertEqual(ExtraGovData(bvn: "222").firstProvidedID(matchingAvailableSymbols: ["bvn"])?.number, "222")
+        XCTAssertEqual(
+            ExtraGovData(bvn: "222", nin: "123").firstProvidedID(matchingAvailableSymbols: ["bvn", "nin"])?.symbol,
+            "bvn"
+        )
+        XCTAssertEqual(
+            ExtraGovData(nin: "123", vnin: "9").firstProvidedID(matchingAvailableSymbols: ["nin", "vnin"])?.symbol,
+            "nin"
+        )
+        XCTAssertEqual(
+            ExtraGovData(dl: "A", nin: "123").firstProvidedID(matchingAvailableSymbols: ["dl", "nin"])?.symbol,
+            "dl"
+        )
+        XCTAssertEqual(
+            ExtraGovData(vnin: "9").firstProvidedID(matchingAvailableSymbols: ["vnin"])?.number,
+            "9"
+        )
+    }
+
     func testExtraGovIdDataHelpers() {
         XCTAssertFalse(ExtraGovIdData().isAnyDataAvailable())
         XCTAssertEqual(ExtraGovIdData().getFirstData(), "")
